@@ -1,6 +1,7 @@
 id: io.github.o-min222.super_clipboard
 name: Super Clipboard
-version: 0.1.4
+version: 0.1.5
+min_app_version: "1.8.0"
 manifest_version: 2
 entry: dap_super_clipboard.plugin:activate
 author: o-min222
@@ -14,3 +15,5 @@ permissions:
   - dragdrop.export        # 이미지를 외부 앱으로 드래그아웃
 execution_modes:
   - user
+tools:
+  - clipboard_search
