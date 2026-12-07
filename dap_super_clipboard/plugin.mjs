@@ -14,6 +14,36 @@
  * 자기완결 ESM — 외부 import 없음.
  */
 
+// ponytail: 100-item list, 20 hits of 300 chars. Page the ring if older clips must match.
+const HIT_CAP = 20;
+const SNIPPET_CAP = 300;
+
+function searchHits(items, query) {
+  if (typeof query !== "string" || query.trim() === "") return { hits: [] };
+  const needle = query.trim().toLowerCase();
+  const hits = [];
+  for (const item of items) {
+    if (item == null || item.kind !== "text") continue;
+    const raw = typeof item.text === "string" ? item.text : typeof item.preview === "string" ? item.preview : null;
+    if (raw == null) continue;
+    const createdAt = item.createdAt;
+    if (typeof createdAt !== "number" || !Number.isFinite(createdAt)) continue;
+    const text = raw.trim();
+    const at = text.toLowerCase().indexOf(needle);
+    if (at < 0) continue;
+    let snippet = text;
+    if (snippet.length > SNIPPET_CAP) {
+      let start = at + needle.length - SNIPPET_CAP;
+      if (start < 0) start = 0;
+      if (start > at) start = at;
+      snippet = text.slice(start, start + SNIPPET_CAP);
+    }
+    hits.push({ snippet, createdAt });
+    if (hits.length === HIT_CAP) break;
+  }
+  return { hits };
+}
+
 export function activate(ctx) {
   const H = ctx.host;
   const historyApi = H.clipboardHistory; // 권한 clipboard.history
@@ -217,13 +247,32 @@ export function activate(ctx) {
     });
   }
 
+  let reg = null;
+  if (ctx.tools && typeof ctx.tools.register === "function") {
+    reg = ctx.tools.register({
+      id: "clipboard_search",
+      description:
+        "클립보드 히스토리 텍스트를 검색해 300자 이하 스니펫과 시각을 최대 20개까지 반환하며, 이미지와 파일 경로는 반환하지 않는다.",
+      input: { query: { type: "string", description: "찾을 글. 대소문자 구분 없음.", required: true } },
+      readOnly: true,
+      run: async (input) => {
+        const items = historyApi ? await historyApi.list({ kind: "text", limit: LIST_LIMIT }) : [];
+        return searchHits(Array.isArray(items) ? items : [], input && input.query);
+      },
+    });
+  }
+
   // 히스토리 변화(복사/삭제) 시 열린 팔레트를 갱신.
   const disposeChanged = historyApi.onChanged(() => {
     void pushItems();
   });
 
-  // cleanup — registration(actions/radial/shortcut)은 ctx가 자동 dispose. 창/구독만 정리.
   return () => {
+    if (reg && typeof reg.dispose === "function") {
+      const registration = reg;
+      reg = null;
+      registration.dispose();
+    }
     if (typeof disposeChanged === "function") disposeChanged();
     closePalette();
     blobCache.clear();
