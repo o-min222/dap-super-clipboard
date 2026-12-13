@@ -78,7 +78,7 @@ async function runSearch(items, input, options) {
 
 test("registers clipboard_search and declares it in the manifest", () => {
   const yaml = manifestText();
-  assert.equal(manifestField(yaml, "version"), "0.1.5");
+  assert.equal(manifestField(yaml, "version"), "0.1.6");
   assert.equal(manifestField(yaml, "min_app_version"), '"1.8.0"');
   assert.ok(manifestTools(yaml).includes("clipboard_search"));
 
@@ -95,6 +95,7 @@ test("registers clipboard_search and declares it in the manifest", () => {
   assert.match(spec.description, /300/);
   assert.match(spec.description, /이미지/);
   assert.match(spec.description, /파일/);
+  assert.match(spec.description, /최근/);
   assert.equal(typeof deactivate, "function");
   deactivate();
 
@@ -171,11 +172,39 @@ test("caps hits at 20 and snippets at 300 characters", async () => {
   assert.equal(JSON.stringify(long.result).includes(body), false);
 });
 
-test("returns no hits for a miss, blank query, or unusable timestamp", async () => {
+test("returns the newest 20 text clips for a blank query", async () => {
+  const filePath = "/tmp/recent-clip-secret.txt";
+  const texts = Array.from({ length: 25 }, (_, index) => ({
+    kind: "text",
+    text: `Clip ${index}`,
+    createdAt: 1000 - index,
+  }));
+  const items = [
+    { id: "img", kind: "image", preview: "image preview", imageBytes: "IMAGEBYTES-LEAK", createdAt: 2000 },
+    { id: "file", kind: "files", preview: "file preview", files: [filePath], createdAt: 1999 },
+    { kind: "text", text: "no-time clip", createdAt: Number.NaN },
+    ...texts,
+  ];
+  for (const query of ["", " \n\t "]) {
+    const { result } = await runSearch(items, { query });
+    assert.deepEqual(
+      result.hits,
+      texts.slice(0, 20).map(({ text, createdAt }) => ({ snippet: text, createdAt })),
+    );
+    const json = JSON.stringify(result);
+    for (const leak of [filePath, "IMAGEBYTES-LEAK", "image preview", "file preview", "no-time clip"]) {
+      assert.equal(json.includes(leak), false, leak);
+    }
+  }
+
+  const body = `head ${"x".repeat(495)}`;
+  const long = await runSearch([{ kind: "text", text: body, createdAt: 7 }], { query: "" });
+  assert.deepEqual(long.result, { hits: [{ snippet: body.slice(0, 300), createdAt: 7 }] });
+});
+
+test("returns no hits for a miss, non-string query, or unusable timestamp", async () => {
   const items = [{ kind: "text", text: "Hello World", createdAt: 1 }];
   assert.deepEqual((await runSearch(items, { query: "zzz" })).result, { hits: [] });
-  assert.deepEqual((await runSearch(items, { query: " \n\t " })).result, { hits: [] });
-  assert.deepEqual((await runSearch(items, { query: "" })).result, { hits: [] });
   assert.deepEqual((await runSearch(items, { query: null })).result, { hits: [] });
   assert.deepEqual((await runSearch(items, { query: 5 })).result, { hits: [] });
   assert.deepEqual((await runSearch(items, null)).result, { hits: [] });

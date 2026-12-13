@@ -19,7 +19,7 @@ const HIT_CAP = 20;
 const SNIPPET_CAP = 300;
 
 function searchHits(items, query) {
-  if (typeof query !== "string" || query.trim() === "") return { hits: [] };
+  if (typeof query !== "string") return { hits: [] };
   const needle = query.trim().toLowerCase();
   const hits = [];
   for (const item of items) {
@@ -252,7 +252,7 @@ export function activate(ctx) {
     reg = ctx.tools.register({
       id: "clipboard_search",
       description:
-        "클립보드 히스토리 텍스트를 검색해 300자 이하 스니펫과 시각을 최대 20개까지 반환하며, 이미지와 파일 경로는 반환하지 않는다.",
+        "클립보드 히스토리 텍스트를 검색해 300자 이하 스니펫과 시각을 최대 20개까지 반환하며, 이미지와 파일 경로는 반환하지 않는다. query가 빈 글이면 최근 텍스트를 최신순으로 최대 20개 반환한다.",
       input: { query: { type: "string", description: "찾을 글. 대소문자 구분 없음.", required: true } },
       readOnly: true,
       run: async (input) => {
