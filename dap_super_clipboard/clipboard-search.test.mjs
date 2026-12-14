@@ -78,7 +78,7 @@ async function runSearch(items, input, options) {
 
 test("registers clipboard_search and declares it in the manifest", () => {
   const yaml = manifestText();
-  assert.equal(manifestField(yaml, "version"), "0.1.6");
+  assert.equal(manifestField(yaml, "version"), "0.1.7");
   assert.equal(manifestField(yaml, "min_app_version"), '"1.8.0"');
   assert.ok(manifestTools(yaml).includes("clipboard_search"));
 
@@ -90,7 +90,7 @@ test("registers clipboard_search and declares it in the manifest", () => {
   assert.equal(spec.readOnly, true);
   assert.equal(spec.input.query.type, "string");
   assert.equal(spec.input.query.required, true);
-  assert.equal(spec.input.query.description, "찾을 글. 대소문자 구분 없음.");
+  assert.equal(spec.input.query.description, "찾을 글. 대소문자 구분 없음. 비우면 최근 글.");
   assert.match(spec.description, /20/);
   assert.match(spec.description, /300/);
   assert.match(spec.description, /이미지/);
@@ -108,6 +108,17 @@ test("registers clipboard_search and declares it in the manifest", () => {
   assert.equal(typeof off, "function");
   assert.equal(actions, 1);
   assert.equal(bare.registered.length, 0);
+  off();
+});
+
+test("tells the model to pick from recent clips when the ask names only a kind", () => {
+  const { ctx, registered } = createCtx([]);
+  const off = activate(ctx);
+  const spec = registered[0];
+  assert.match(spec.description, /빈 query/);
+  assert.match(spec.description, /주소/);
+  assert.match(spec.description, /번호/);
+  assert.ok(`${spec.id}: ${spec.description}`.length <= 300, "DAP's request routing reads 300 characters per tool");
   off();
 });
 
