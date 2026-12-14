@@ -252,8 +252,8 @@ export function activate(ctx) {
     reg = ctx.tools.register({
       id: "clipboard_search",
       description:
-        "클립보드 히스토리 텍스트를 검색해 300자 이하 스니펫과 시각을 최대 20개까지 반환하며, 이미지와 파일 경로는 반환하지 않는다. query가 빈 글이면 최근 텍스트를 최신순으로 최대 20개 반환한다.",
-      input: { query: { type: "string", description: "찾을 글. 대소문자 구분 없음.", required: true } },
+        "클립보드 히스토리 텍스트를 검색해 300자 이하 스니펫과 시각을 최대 20개까지 반환하며, 이미지와 파일 경로는 반환하지 않는다. query가 빈 글이면 최근 텍스트를 최신순으로 최대 20개 반환한다. 사람이 글에 든 낱말이 아니라 종류만 말하면(도로명·웹 주소, 번호, '아까 복사한 것') 빈 query로 불러 최근 항목에서 고른다.",
+      input: { query: { type: "string", description: "찾을 글. 대소문자 구분 없음. 비우면 최근 글.", required: true } },
       readOnly: true,
       run: async (input) => {
         const items = historyApi ? await historyApi.list({ kind: "text", limit: LIST_LIMIT }) : [];

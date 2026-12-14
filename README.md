@@ -1,6 +1,6 @@
 # Super Clipboard
 
-현재 버전: **0.1.6**
+현재 버전: **0.1.7**
 
 ![Super Clipboard 앱 아이콘](assets/icon.png)
 

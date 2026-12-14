@@ -1,6 +1,6 @@
 id: io.github.o-min222.super_clipboard
 name: Super Clipboard
-version: 0.1.6
+version: 0.1.7
 min_app_version: "1.8.0"
 manifest_version: 2
 entry: dap_super_clipboard.plugin:activate
